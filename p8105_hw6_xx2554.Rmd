@@ -113,4 +113,26 @@ In `r sum(city_or_df$OR < 1)` of the `r nrow(city_or_df)` cities, the estimated 
 
 ### Problem 2
 
+#### 1. Bootstrap estimates
+
+For each of 5000 bootstrap samples, the code below fits a linear regression of `tmax` on `tmin` and `prcp`, then extracts the r-squared and the product of the `tmin` and `prcp` coefficients.
+
+```{r bootstrap}
+data("weather_df")
+
+central_park_df =
+  weather_df |>
+  filter(name == "CentralPark_NY") |>
+  select(tmax, tmin, prcp)
+
+boot_df =
+  central_park_df |>
+  bootstrap(n = 5000) |>
+  mutate(
+    models = map(strap, \(df) lm(tmax ~ tmin + prcp, data = df)),
+    r_squared = map_dbl(models, \(fit) broom::glance(fit)$r.squared),
+    beta_product = map_dbl(models, \(fit) coef(fit)["tmin"] * coef(fit)["prcp"])) |>
+  select(.id, r_squared, beta_product)
+```
+
 ### Problem 3
