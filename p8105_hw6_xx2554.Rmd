@@ -1,0 +1,26 @@
+---
+title: "p8105_hw6_xx2554"
+author: "Xinyan Xu"
+output: github_document
+---
+
+```{r setup, include = FALSE}
+library(tidyverse)
+library(modelr)
+library(p8105.datasets)
+
+knitr::opts_chunk$set(
+  fig.width = 8,
+  fig.asp = 0.6,
+  out.width = "90%")
+
+theme_set(theme_minimal() + theme(legend.position = "bottom"))
+
+set.seed(1)
+```
+
+## Problem 1
+
+## Problem 2
+
+## Problem 3
