@@ -34,11 +34,6 @@ homicide_df =
     victim_race %in% c("White", "Black"))
 ```
 
-```{r resolved_check}
-homicide_df |>
-  count(disposition, resolved) |>
-  knitr::kable()
-```
 
 #### 2. Baltimore model
 
