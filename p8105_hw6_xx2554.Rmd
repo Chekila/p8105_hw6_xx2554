@@ -158,5 +158,24 @@ boot_df |>
 ```
 The bootstrap distribution of r-squared is centered near `r round(mean(boot_df$r_squared), 2)` and is left-skewed, with a longer tail toward lower values. Across bootstrap samples, `tmin` and `prcp` consistently explain most of the variation in `tmax`. The distribution of the product of the `tmin` and `prcp` coefficients is roughly bell-shaped, centered just below zero, and has a slightly longer right tail. It includes both negative and positive values, suggesting that the `prcp` coefficient is small once `tmin` is in the model.
 
+#### 3. Confidence intervals
+
+```{r boot_ci}
+boot_ci =
+  boot_df |>
+  pivot_longer(
+    r_squared:beta_product,
+    names_to = "quantity",
+    values_to = "estimate") |>
+  group_by(quantity) |>
+  summarize(
+    ci_lower = quantile(estimate, 0.025),
+    ci_upper = quantile(estimate, 0.975))
+
+boot_ci |>
+  knitr::kable(digits = 5)
+```
+The 95% confidence interval for r-squared is (`r round(filter(boot_ci, quantity == "r_squared")$ci_lower, 3)`, `r round(filter(boot_ci, quantity == "r_squared")$ci_upper, 3)`), so the model consistently explains a large share of the variation in `tmax`. The 95% confidence interval for the product of the coefficients is (`r signif(filter(boot_ci, quantity == "beta_product")$ci_lower, 3)`, `r signif(filter(boot_ci, quantity == "beta_product")$ci_upper, 3)`), which includes zero.
+
 
 ### Problem 3
