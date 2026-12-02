@@ -20,6 +20,7 @@ set.seed(1)
 ```
 
 ### Problem 1
+#### 1. Data cleaning
 The code below imports and cleans the homicide data. Cases closed by arrest are coded as resolved, and the analysis excludes four cities as instructed and keeps only White and Black victims.
 ```{r homicide_clean, message = FALSE}
 homicide_df =
@@ -38,6 +39,37 @@ homicide_df |>
   count(disposition, resolved) |>
   knitr::kable()
 ```
+
+#### 2. Baltimore model
+
+The model below uses victim age, sex, and race to predict whether a homicide in Baltimore, MD was solved.
+
+```{r baltimore_model}
+baltimore_df =
+  homicide_df |>
+  filter(city_state == "Baltimore, MD")
+
+baltimore_fit =
+  glm(
+    resolved ~ victim_age + victim_sex + victim_race,
+    data = baltimore_df,
+    family = binomial())
+
+baltimore_or =
+  baltimore_fit |>
+  broom::tidy() |>
+  filter(term == "victim_sexMale") |>
+  mutate(
+    OR = exp(estimate),
+    OR_lower = exp(estimate - 1.96 * std.error),
+    OR_upper = exp(estimate + 1.96 * std.error)) |>
+  select(term, OR, OR_lower, OR_upper)
+
+baltimore_or |>
+  knitr::kable(digits = 3)
+```
+
+In Baltimore, the odds of a homicide being solved for male victims are `r round(baltimore_or$OR, 2)` times the odds for female victims (95% CI: `r round(baltimore_or$OR_lower, 2)` to `r round(baltimore_or$OR_upper, 2)`), adjusting for age and race. Because the entire interval is below 1, homicides with male victims are significantly less likely to be solved than those with female victims.
 
 ### Problem 2
 
