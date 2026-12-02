@@ -135,4 +135,28 @@ boot_df =
   select(.id, r_squared, beta_product)
 ```
 
+#### 2. Distribution of estimates
+
+```{r boot_distribution}
+boot_df |>
+  pivot_longer(
+    r_squared:beta_product,
+    names_to = "quantity",
+    values_to = "estimate") |>
+  ggplot(aes(x = estimate)) +
+  geom_histogram(bins = 50, fill = "grey60", color = "white") +
+  facet_wrap(
+    ~ quantity,
+    scales = "free",
+    labeller = as_labeller(c(
+      r_squared = "r-squared",
+      beta_product = "Product of tmin and prcp coefficients"))) +
+  labs(
+    title = "Distribution of 5000 bootstrap estimates",
+    x = "Bootstrap estimate",
+    y = "Count")
+```
+The bootstrap distribution of r-squared is centered near `r round(mean(boot_df$r_squared), 2)` and is left-skewed, with a longer tail toward lower values. Across bootstrap samples, `tmin` and `prcp` consistently explain most of the variation in `tmax`. The distribution of the product of the `tmin` and `prcp` coefficients is roughly bell-shaped, centered just below zero, and has a slightly longer right tail. It includes both negative and positive values, suggesting that the `prcp` coefficient is small once `tmin` is in the model.
+
+
 ### Problem 3
