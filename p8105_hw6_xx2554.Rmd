@@ -179,3 +179,52 @@ The 95% confidence interval for r-squared is (`r round(filter(boot_ci, quantity 
 
 
 ### Problem 3
+#### 1. Data cleaning
+The code below imports the birthweight data and converts sex, race, and malformation status from numeric codes to labeled factors. The variable names are already short and in snake case, so they are kept as is.
+
+```{r birthweight_clean, message = FALSE}
+birthweight_df =
+  read_csv("data/birthweight.csv") |>
+  mutate(
+    babysex = factor(babysex, levels = c(1, 2), labels = c("male", "female")),
+    frace = factor(
+      frace,
+      levels = c(1, 2, 3, 4, 8, 9),
+      labels = c("white", "black", "asian", "puerto rican", "other", "unknown")),
+    mrace = factor(
+      mrace,
+      levels = c(1, 2, 3, 4, 8),
+      labels = c("white", "black", "asian", "puerto rican", "other")),
+    malform = factor(malform, levels = c(0, 1), labels = c("absent", "present")))
+```
+
+The cleaned dataset contains `r nrow(birthweight_df)` children and `r ncol(birthweight_df)` variables, with `r sum(is.na(birthweight_df))` missing values in total.
+
+#### 2. Proposed model
+I chose predictors based on a hypothesized structure for birthweight: the baby's size at birth (head circumference and length), gestational age, and sex, along with maternal weight at delivery, smoking during pregnancy, and race. Pre-pregnancy weight, BMI, and weight gain were left out because they overlap heavily with weight at delivery.
+
+```{r proposed_model}
+proposed_fit =
+  lm(
+    bwt ~ bhead + blength + gaweeks + babysex + delwt + smoken + mrace,
+    data = birthweight_df)
+
+proposed_fit |>
+  broom::tidy() |>
+  knitr::kable(digits = 3)
+```
+
+```{r residual_plot}
+birthweight_df |>
+  add_predictions(proposed_fit) |>
+  add_residuals(proposed_fit) |>
+  ggplot(aes(x = pred, y = resid)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "grey50") +
+  labs(
+    title = "Residuals vs. fitted values for the proposed model",
+    x = "Fitted birthweight (grams)",
+    y = "Residual (grams)")
+```
+
+For most babies, with fitted values between about 2000 and 4000 grams, the residuals are centered around zero with roughly constant spread. At low fitted values, the model tends to underestimate birthweight, and a few fitted values are below zero, suggesting the linear model does not fit well for the smallest babies.
