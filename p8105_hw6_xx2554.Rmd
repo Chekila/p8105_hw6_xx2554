@@ -228,3 +228,48 @@ birthweight_df |>
 ```
 
 For most babies, with fitted values between about 2000 and 4000 grams, the residuals are centered around zero with roughly constant spread. At low fitted values, the model tends to underestimate birthweight, and a few fitted values are below zero, suggesting the linear model does not fit well for the smallest babies.
+
+#### 3. Model comparison
+
+The proposed model is compared with two alternatives using 100 Monte Carlo cross-validation splits, with root mean squared error (RMSE) on the test set as the measure of prediction error.
+
+```{r cross_validation}
+cv_df =
+  crossv_mc(birthweight_df, 100) |>
+  mutate(
+    train = map(train, as_tibble),
+    test = map(test, as_tibble)) |>
+  mutate(
+    proposed_mod = map(train, \(df) lm(
+      bwt ~ bhead + blength + gaweeks + babysex + delwt + smoken + mrace,
+      data = df)),
+    main_mod = map(train, \(df) lm(bwt ~ blength + gaweeks, data = df)),
+    interaction_mod = map(train, \(df) lm(bwt ~ bhead * blength * babysex, data = df))) |>
+  mutate(
+    rmse_proposed = map2_dbl(proposed_mod, test, \(mod, df) rmse(model = mod, data = df)),
+    rmse_main = map2_dbl(main_mod, test, \(mod, df) rmse(model = mod, data = df)),
+    rmse_interaction = map2_dbl(interaction_mod, test, \(mod, df) rmse(model = mod, data = df)))
+```
+
+```{r rmse_plot}
+cv_df |>
+  select(starts_with("rmse")) |>
+  pivot_longer(
+    everything(),
+    names_to = "model",
+    values_to = "rmse",
+    names_prefix = "rmse_") |>
+  mutate(model = fct_inorder(model)) |>
+  ggplot(aes(x = model, y = rmse)) +
+  geom_violin(fill = "grey80") +
+  scale_x_discrete(labels = c(
+    proposed = "Proposed model",
+    main = "Length + gestational age",
+    interaction = "Head x length x sex")) +
+  labs(
+    title = "Cross-validated prediction error of three models",
+    x = NULL,
+    y = "RMSE (grams)")
+```
+
+The proposed model has the lowest prediction error (mean RMSE of `r round(mean(cv_df$rmse_proposed))` grams), followed by the model with head circumference, length, sex, and their interactions (`r round(mean(cv_df$rmse_interaction))` grams). The model with only length and gestational age performs worst (`r round(mean(cv_df$rmse_main))` grams), likely because it leaves out head circumference. The proposed model may perform best because it combines measures of the baby's size with gestational age and maternal characteristics.
